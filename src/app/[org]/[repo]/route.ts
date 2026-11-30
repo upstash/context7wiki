@@ -2,6 +2,7 @@ import { getCodeDocs } from "@/lib/redis";
 import { ensureBoxRunning } from "@/lib/box";
 import { Client } from "@upstash/workflow";
 import { NextRequest, NextResponse } from "next/server";
+import { invalidRepoResponse, isValidRepoName, toScriptLiteral } from "@/lib/repo-params";
 
 /**
  * Handles wiki.context7.com/{org}/{repo}
@@ -14,6 +15,7 @@ export async function GET(
   { params }: { params: Promise<{ org: string; repo: string }> }
 ) {
   const { org, repo } = await params;
+  if (!isValidRepoName(org) || !isValidRepoName(repo)) return invalidRepoResponse();
   const projectName = `/${org}/${repo}`;
   const codeDocs = await getCodeDocs(projectName);
 
@@ -42,6 +44,7 @@ export async function POST(
   { params }: { params: Promise<{ org: string; repo: string }> }
 ) {
   const { org, repo } = await params;
+  if (!isValidRepoName(org) || !isValidRepoName(repo)) return invalidRepoResponse();
   const projectName = `/${org}/${repo}`;
 
   try {
@@ -262,7 +265,7 @@ document.getElementById('f')?.addEventListener('submit',async e=>{
   const b=document.getElementById('btn'),err=document.getElementById('err'),em=document.getElementById('em').value;
   b.disabled=true;b.textContent='Starting...';err.style.display='none';
   try{
-    const r=await fetch('/${org}/${repo}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,repoUrl:'${repoUrl}'})});
+    const r=await fetch('/${org}/${repo}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,repoUrl:${toScriptLiteral(repoUrl)}})});
     if(!r.ok){const d=await r.json();throw new Error(d.error||'Failed');}
     document.getElementById('card').innerHTML='<div class="ok-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><p style="font-size:15px;font-weight:500;margin-bottom:6px">Generation started</p><p class="sub">We\\x27ll email <strong style="color:rgba(255,255,255,0.7)">'+em+'</strong> when ready.</p>';
   }catch(e){err.textContent=e.message;err.style.display='block';b.disabled=false;b.textContent='Generate documentation';}

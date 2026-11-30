@@ -1,6 +1,7 @@
 import { getCodeDocs } from "@/lib/redis";
 import { ensureBoxRunning } from "@/lib/box";
 import { NextRequest, NextResponse } from "next/server";
+import { invalidRepoResponse, isValidRepoName } from "@/lib/repo-params";
 
 /**
  * Proxies sub-paths to the Box preview.
@@ -12,6 +13,7 @@ export async function GET(
   { params }: { params: Promise<{ org: string; repo: string; slug: string[] }> }
 ) {
   const { org, repo, slug } = await params;
+  if (!isValidRepoName(org) || !isValidRepoName(repo)) return invalidRepoResponse();
   const projectName = `/${org}/${repo}`;
   const codeDocs = await getCodeDocs(projectName);
 
